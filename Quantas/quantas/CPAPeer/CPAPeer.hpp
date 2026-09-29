@@ -50,7 +50,7 @@ class CPAPeer : public Peer {
 
     bool delivered = false; // whether this peer has delivered the message or not
     int deliveryRound = -1; // round in which this peer delivered the message
-	int mDelivered = -1; // the message that this peer delivered
+	  int mDelivered = -1; // the message that this peer delivered
 
     unordered_map<interfaceId, int> receivedMessages;
 

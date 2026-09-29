@@ -20,13 +20,13 @@ def clear_file_csv(results_file):
         os.remove(results_file)
      
 
-def append_result_to_file(results_file, d="_", k="_", edge_prob="_", pca_count="_", dolev_count="_", tries="_", edge_removed_pca_nets = "_", edge_removed_dolev_nets="_"):
+def append_result_to_file(results_file, d="_", k="_", edge_prob="_", cpa_count="_", dolev_count="_", tries="_", edge_removed_cpa_nets = "_", edge_removed_dolev_nets="_"):
     file_exists = os.path.exists(results_file)
     with open(results_file, "a", newline="") as f:
         writer = csv.writer(f)
         if not file_exists:
-            writer.writerow(["d", "k", "edge_prob", "pca_count", "dolev_count", "attempts_per_edge_prob", "edge_removed_pca_nets", "edge_removed_dolev_nets"])
-        writer.writerow([f"{d}", f"{k}", f"{edge_prob:.2f}", pca_count, dolev_count, tries, edge_removed_pca_nets, edge_removed_dolev_nets])
+            writer.writerow(["d", "k", "edge_prob", "cpa_count", "dolev_count", "attempts_per_edge_prob", "edge_removed_cpa_nets", "edge_removed_dolev_nets"])
+        writer.writerow([f"{d}", f"{k}", f"{edge_prob:.2f}", cpa_count, dolev_count, tries, edge_removed_cpa_nets, edge_removed_dolev_nets])
 
 def load_settings(file: str = "settings/settings.json"):
     
@@ -44,7 +44,7 @@ def get_remaining_tries(results_file, k, attempts_per_edge_prob, min_edge_prob: 
     for line in lines[1:]:  # Skip header
         if line.strip() == "":
             continue
-        d_val, k_val, edge_prob, pca_count, dolev_count, attempt, edge_removed_pca_nets, edge_removed_dolev_nets = line.strip().split(",")
+        d_val, k_val, edge_prob, cpa_count, dolev_count, attempt, edge_removed_cpa_nets, edge_removed_dolev_nets = line.strip().split(",")
         if k == int(k_val) and d_val == "_":
             edge_prob = round(float(edge_prob), 2)
             attempt = int(attempt)
@@ -63,11 +63,11 @@ def get_remaining_tries(results_file, k, attempts_per_edge_prob, min_edge_prob: 
 
 def generate_networks(network_type, n, k, edge_prob, attempts: int = 10000, nets_dir: pathlib.Path = pathlib.Path("nets"), progress_counter=None, progress_lock=None, total_attempts=None, stop_flag=None):
     attempt = 1
-    pca_nets = []
+    cpa_nets = []
     dolev_nets = []
     edge_removed_dolev_nets = []
-    edge_removed_pca_nets = []
-    clear_directory(nets_dir / f"pca_{n}_{k}_{edge_prob:.2f}")
+    edge_removed_cpa_nets = []
+    clear_directory(nets_dir / f"cpa_{n}_{k}_{edge_prob:.2f}")
     clear_directory(nets_dir / f"dolev_{n}_{k}_{edge_prob:.2f}")
     while attempt <= attempts:
         #print(f"attempt {attempt}", flush=True)
@@ -90,29 +90,29 @@ def generate_networks(network_type, n, k, edge_prob, attempts: int = 10000, nets
             list_edges = list(G.edges())
             random.shuffle(list_edges)
             
-            pca_network = networkx_to_network(G, PCANetwork)
+            cpa_network = networkx_to_network(G, CPANetwork)
             
             start = time.time()
-            net, edge_removed_dolev = get_max_edge_removal(G.copy(), k, list_edges)
+            net, edge_removed_dolev = get_max_edge_removal_dolev(G.copy(), k, list_edges)
             edge_removed_dolev_nets.append((edge_removed_dolev, attempt))
             dolev_nets.append((networkx_to_network(net), attempt))
             end = time.time()
             #print(f"attempt {attempt} Time taken for Dolev's algorithm: {end - start:.2f} seconds", flush=True)
             
             start = time.time()
-            edge_removed_pca = pca_network.get_max_edge_removal(k, list_edges)
-            edge_removed_pca_nets.append((edge_removed_pca, attempt))
-            pca_nets.append((pca_network, attempt))
+            net, edge_removed_cpa = get_max_edge_removal_cpa(cpa_network, k, list_edges)
+            edge_removed_cpa_nets.append((edge_removed_cpa, attempt))
+            cpa_nets.append((networkx_to_network(net), attempt))
             end = time.time()
-            #print(f"attempt {attempt} Time taken for PCA algorithm: {end - start:.2f} seconds", flush=True)
+            #print(f"attempt {attempt} Time taken for CPA algorithm: {end - start:.2f} seconds", flush=True)
             
             
         else:
             network = networkx_to_network(G)
-            pca_network = networkx_to_network(G, PCANetwork)
+            cpa_network = networkx_to_network(G, CPANetwork)
             
             is_k_conncted = network.check_k_connectivity(k)
-            is_k_level_ordering = pca_network.check_k_level_ordering(k)
+            is_k_level_ordering = cpa_network.check_k_level_ordering(k)
             
             
             if is_k_conncted:
@@ -121,7 +121,7 @@ def generate_networks(network_type, n, k, edge_prob, attempts: int = 10000, nets
                 
             if is_k_level_ordering:
                 #print(f"{GREEN}Generated graph is a {k}-level-ordering{RESET}")
-                pca_nets.append((pca_network, attempt))
+                cpa_nets.append((cpa_network, attempt))
                 
                 
         #print(f"-----------------------------------")
@@ -145,16 +145,16 @@ def generate_networks(network_type, n, k, edge_prob, attempts: int = 10000, nets
 
         attempt += 1
 
-    for net, attempt in pca_nets:
-        save_network(net, nets_dir / f"pca_{n}_{k}_{edge_prob:.2f}", f"pca_network{attempt}")
+    for net, attempt in cpa_nets:
+        save_network(net, nets_dir / f"cpa_{n}_{k}_{edge_prob:.2f}", f"cpa_network{attempt}")
 
     for net, attempt in dolev_nets:
         save_network(net, nets_dir / f"dolev_{n}_{k}_{edge_prob:.2f}", f"dolev_network{attempt}")
         
-    avg_edge_removed_pca_nets = sum([x[0] for x in edge_removed_pca_nets]) / len(edge_removed_pca_nets) if edge_removed_pca_nets else 0
+    avg_edge_removed_cpa_nets = sum([x[0] for x in edge_removed_cpa_nets]) / len(edge_removed_cpa_nets) if edge_removed_cpa_nets else 0
     avg_edge_removed_dolev_nets = sum([x[0] for x in edge_removed_dolev_nets]) / len(edge_removed_dolev_nets) if edge_removed_dolev_nets else 0
     
-    return edge_prob, len(pca_nets), len(dolev_nets), avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets
+    return edge_prob, len(cpa_nets), len(dolev_nets), avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets
 
 
 
@@ -197,10 +197,10 @@ def erdos_renyi_experiment(settings):
                 for future in as_completed(future_to_prob):
                     edge_prob = future_to_prob[future]
                     try:
-                        edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets = future.result()
+                        edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets = future.result()
                         print("saving results to file...", flush=True)
-                        append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, pca_count=pca_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_pca_nets="_", edge_removed_dolev_nets="_")
-                        list_results.extend([(edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets)])
+                        append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, cpa_count=cpa_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_cpa_nets="_", edge_removed_dolev_nets="_")
+                        list_results.extend([(edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets)])
                     except Exception as exc:
                         print(f"[main] Edge probability {edge_prob:.2f} generated an exception: {exc}", flush=True)
             except KeyboardInterrupt:
@@ -257,10 +257,10 @@ def random_regular_experiment(settings):
                     for future in as_completed(future_to_prob):
                         edge_prob = future_to_prob[future]
                         try:
-                            edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets = future.result()
+                            edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets = future.result()
                             print("saving results to file...", flush=True)
-                            append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, pca_count=pca_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_pca_nets="_", edge_removed_dolev_nets="_")
-                            list_results.extend([(edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets)])
+                            append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, cpa_count=cpa_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_cpa_nets="_", edge_removed_dolev_nets="_")
+                            list_results.extend([(edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets)])
                         except Exception as exc:
                             print(f"[main] Edge probability {edge_prob:.2f} generated an exception: {exc}", flush=True)
                 except KeyboardInterrupt:
@@ -310,10 +310,10 @@ def edge_remover_experiments(settings):
                 for future in as_completed(future_to_prob):
                     edge_prob = future_to_prob[future]
                     try:
-                        edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets = future.result()
+                        edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets = future.result()
                         print("saving results to file...", flush=True)
-                        append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, pca_count=pca_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_pca_nets=edge_removed_pca_nets, edge_removed_dolev_nets=edge_removed_dolev_nets)
-                        list_results.extend([(edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets)])
+                        append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, cpa_count=cpa_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_cpa_nets=edge_removed_cpa_nets, edge_removed_dolev_nets=edge_removed_dolev_nets)
+                        list_results.extend([(edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets)])
                     except Exception as exc:
                         print(f"[main] Edge probability {edge_prob:.2f} generated an exception: {exc}", flush=True)
             except KeyboardInterrupt:
@@ -355,10 +355,10 @@ def watts_strogatz_experiment(settings):
                 for future in as_completed(future_to_prob):
                     edge_prob = future_to_prob[future]
                     try:
-                        edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets = future.result()
+                        edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets = future.result()
                         print("saving results to file...", flush=True)
-                        append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, pca_count=pca_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_pca_nets="_", edge_removed_dolev_nets="_")
-                        list_results.extend([(edge_prob, pca_count, dolev_count, edge_removed_pca_nets, edge_removed_dolev_nets)])
+                        append_result_to_file(results_file=results_file, d="_", k=k, edge_prob=edge_prob, cpa_count=cpa_count, dolev_count=dolev_count, tries=attempts_per_edge_prob, edge_removed_cpa_nets="_", edge_removed_dolev_nets="_")
+                        list_results.extend([(edge_prob, cpa_count, dolev_count, edge_removed_cpa_nets, edge_removed_dolev_nets)])
                     except Exception as exc:
                         print(f"[main] Edge probability {edge_prob:.2f} generated an exception: {exc}", flush=True)
             except KeyboardInterrupt:

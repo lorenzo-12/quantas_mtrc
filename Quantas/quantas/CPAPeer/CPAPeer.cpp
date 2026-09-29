@@ -17,6 +17,9 @@ QUANTAS. If not, see <https://www.gnu.org/licenses/>.
 #include "CPAPeer.hpp"
 #include "results.hpp"
 
+#include <fstream>
+#include <iostream>
+
 namespace quantas {
 
 int count(const std::unordered_map<interfaceId, int> &receivedMessages, int m) {
@@ -99,6 +102,7 @@ NetworkInterface *CPAPeer::releaseNetworkInterface() {
 }
 
 void CPAPeer::checkInStrm() {
+    //std::ofstream out("debug.txt",  std::ios::app);
     while (!inStreamEmpty()) {
         Packet packet = popInStream();
         interfaceId srcId = packet.sourceId();
@@ -107,18 +111,25 @@ void CPAPeer::checkInStrm() {
         int m = msg["m"];
 
         // check if we already delivered than do nothing
-        if (delivered) continue; 
+        if (delivered) return; 
 
         // add message to receivedMessages
         receivedMessages[srcId] = m;
+        //cout << "Peer " << publicId() << " received message " << m << " from peer " << srcId << " in round " << RoundManager::currentRound() << endl;
 
         if (srcId == sender) {
             delivered = true;
             deliveryRound = RoundManager::currentRound();
             mDelivered = m;
-            propagateMsg(m, getPeersWithMsg(receivedMessages, m));
-            // cout << "Peer " << publicId() << " delivered message " << m << " in round " << deliveryRound << endl;
-            continue;
+            //propagateMsg(m, getPeersWithMsg(receivedMessages, m));
+            broadcast(msg);
+            msgsSent += neighbors().size() - 1;
+            //out << "Peer " << publicId() << " --> [";
+            //for (auto &peer_id : neighbors()) {
+            //    out << peer_id << " ";
+            //}
+            //out << "]" << endl;
+            return;
         }
 
         // check if we can deliver the message
@@ -126,11 +137,20 @@ void CPAPeer::checkInStrm() {
             delivered = true;
             deliveryRound = RoundManager::currentRound();
             mDelivered = m;
-            propagateMsg(m, getPeersWithMsg(receivedMessages, m));
-            // cout << "Peer " << publicId() << " delivered message " << m << " in round " << deliveryRound << endl;
+            //propagateMsg(m, getPeersWithMsg(receivedMessages, m));
+            broadcast(msg);
+            msgsSent += neighbors().size() - 1;
+            //out << "Peer " << publicId() << " --> [";
+            //for (auto &peer_id : neighbors()) {
+            //    out << peer_id << " ";
+            //}
+            //out << "]" << endl;
+            return;
         }
 
     }
+    //if (delivered) return;
+    //out << "Peer " << publicId() << " 0: " << count(receivedMessages, 0) << " - 1: " << count(receivedMessages, 1) << endl;
 }
 
 json CPAPeer::buildMsg(int m) const {
@@ -152,7 +172,11 @@ void CPAPeer::propagateMsg(int m, vector<interfaceId> excludePeers) {
 
 
 void CPAPeer::correctBehavior() {
-    
+
+    //std::ofstream out("debug.txt",  std::ios::app);
+    if (publicId() == sender) {
+        //out << "ROUND -- " << RoundManager::currentRound() << endl;
+    }
     // if sender and first round then propagate message 
     if (RoundManager::currentRound() == 1 && publicId() == sender) {
         propagateMsg(0, {});
@@ -160,7 +184,7 @@ void CPAPeer::correctBehavior() {
         delivered = true;
         deliveryRound = RoundManager::currentRound();
         mDelivered = 0;
-        //cout << "Sender " << publicId() << " delivered message 0 in round " << deliveryRound << endl;
+        //out << "Sender " << publicId() << " delivered message 0 in round " << deliveryRound << endl;
     }
 
     // check messages in inStream and propagate if valid

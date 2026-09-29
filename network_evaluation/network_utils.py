@@ -8,7 +8,7 @@ import random
 from statsmodels.stats.proportion import proportion_confint
 from collections import deque
 
-FT = 18
+FT = 30
 
 RED = colorama.Fore.RED
 GREEN = colorama.Fore.GREEN
@@ -56,6 +56,17 @@ class Node:
 class Network:
     def __init__(self):
         self.nodes = {}
+
+    def _resolve_node(self, node_or_id):
+        if isinstance(node_or_id, Node):
+            node_id = node_or_id.id
+        else:
+            node_id = node_or_id
+
+        node = self.get_node(node_id)
+        if node is None:
+            node = self.add_node(node_id)
+        return node
     
     def get_node(self, node_id):
         if node_id in self.nodes:
@@ -68,16 +79,16 @@ class Network:
         return node
     
     def add_edge(self, node1: Node, node2: Node):
-        if node1.id not in self.nodes:
-            node1 = self.add_node(node1.id)
-        if node2.id not in self.nodes:
-            node2 = self.add_node(node2.id)        
+        node1 = self._resolve_node(node1)
+        node2 = self._resolve_node(node2)
         node1.add_neighbor(node2)
         node2.add_neighbor(node1)
     
     def remove_edge(self, node1: Node, node2: Node):
-        
-        if node1.id not in self.nodes or node2.id not in self.nodes:
+        node1 = self.get_node(node1.id) if isinstance(node1, Node) else self.get_node(node1)
+        node2 = self.get_node(node2.id) if isinstance(node2, Node) else self.get_node(node2)
+
+        if node1 is None or node2 is None:
             return
         node1.remove_neighbor(node2)
         node2.remove_neighbor(node1)
@@ -140,7 +151,7 @@ class Network:
         
 
 
-class PCANode(Node):
+class CPANode(Node):
     def __init__(self, id):
         super().__init__(id)
         self.enqueued = False
@@ -169,12 +180,12 @@ class PCANode(Node):
         return True
         
 
-class PCANetwork(Network):
+class CPANetwork(Network):
     def __init__(self):
         super().__init__()
     
-    def add_node(self, node_id) -> PCANode:
-        node = PCANode(node_id)
+    def add_node(self, node_id) -> CPANode:
+        node = CPANode(node_id)
         self.nodes[node_id] = node
         return node
 
@@ -186,7 +197,7 @@ class PCANetwork(Network):
             node.enqueued = False
             node.count_byzantine_neighbors = 0
 
-    def check_k_level_ordering_source(self, source: PCANode, k: int) -> bool:
+    def check_k_level_ordering_source(self, source: CPANode, k: int) -> bool:
         self.reset()
         
         queue = deque([source])
@@ -246,8 +257,16 @@ class PCANetwork(Network):
                 node.set_node_byzantine()
                 total_byz += 1
         return total_byz
-    
-    def get_max_edge_removal(self, k: int, edge_list: list) -> int:
+
+    def get_stats(self):
+        num_nodes, num_edges, avg_neighbors, max_neighbors, num_byzantine = super().get_stats()
+        x = [node.count_byzantine_neighbors for node in self.nodes.values()]
+        avg_byzantine_neighbors = round(sum(x) / len(x), 2) if len(x) > 0 else 0
+        return num_nodes, num_edges, avg_neighbors, max_neighbors, num_byzantine, avg_byzantine_neighbors
+
+
+
+def get_max_edge_removal_cpa(network: CPANetwork, k: int, edge_list: list) -> int:
         edge_removed = 0
         step = 1000
         i = 0
@@ -259,14 +278,14 @@ class PCANetwork(Network):
             #print(f"step {step}: Trying to remove edges from index {i} to {i+step-1}")
             for j in range(i, i+step):
                 node1_id, node2_id = edge_list[j]
-                self.remove_edge(self.get_node(node1_id), self.get_node(node2_id))
-            if self.check_k_level_ordering(k):
+                network.remove_edge(node1_id, node2_id)
+            if network.check_k_level_ordering(k):
                 edge_removed += step
                 i += step
             else:
                 for j in range(i, i+step):
                     node1_id, node2_id = edge_list[j]
-                    self.add_edge(self.get_node(node1_id), self.get_node(node2_id))
+                    network.add_edge(node1_id, node2_id)
                 step = int(step / 2)
                 if step <= 20:
                     break 
@@ -274,30 +293,23 @@ class PCANetwork(Network):
         #print(f"Batch edge removal done. Total edges removed: {edge_removed}. Now trying to remove remaining edges one by one.")
         while True:
             #print(f"Trying to remove edge at index {i}")
-            self.remove_edge(self.get_node(edge_list[i][0]), self.get_node(edge_list[i][1]))
-            if self.check_k_level_ordering(k):
+            network.remove_edge(edge_list[i][0], edge_list[i][1])
+            if network.check_k_level_ordering(k):
                 edge_removed += 1
                 i += 1
             else:
-                self.add_edge(self.get_node(edge_list[i][0]), self.get_node(edge_list[i][1]))
+                network.add_edge(edge_list[i][0], edge_list[i][1])
                 break
-        return edge_removed
-        
-    
-    
-
-    def get_stats(self):
-        num_nodes, num_edges, avg_neighbors, max_neighbors, num_byzantine = super().get_stats()
-        x = [node.count_byzantine_neighbors for node in self.nodes.values()]
-        avg_byzantine_neighbors = round(sum(x) / len(x), 2) if len(x) > 0 else 0
-        return num_nodes, num_edges, avg_neighbors, max_neighbors, num_byzantine, avg_byzantine_neighbors
+        return network, edge_removed
 
 
-
-def get_max_edge_removal(network: nx.Graph, k: int, edge_list: list):
+def get_max_edge_removal_dolev(network: nx.Graph, k: int, edge_list: list):
     edge_removed = 0
     i = 0
     step = 1000
+
+    def as_networkx_graph(graph_like):
+        return graph_like if isinstance(graph_like, nx.Graph) else network_to_networkx(graph_like)
     
     # try to remove edges in batches of "step" until we cannot remove anymore, 
     # then we will try to remove the remaining edges one by one
@@ -309,7 +321,7 @@ def get_max_edge_removal(network: nx.Graph, k: int, edge_list: list):
         #print(f"step {step}: Trying to remove edges from index {i} to {i+step-1}")
         for j in range(i, i+step):
             network.remove_edge(edge_list[j][0], edge_list[j][1])
-        if nx.node_connectivity(network) >= k:
+        if nx.node_connectivity(as_networkx_graph(network)) >= k:
             edge_removed += step
             i += step
         else:
@@ -324,7 +336,7 @@ def get_max_edge_removal(network: nx.Graph, k: int, edge_list: list):
     while True:
         #print(f"Trying to remove edge at index {i}")
         network.remove_edge(edge_list[i][0], edge_list[i][1])
-        if nx.node_connectivity(network) >= k:
+        if nx.node_connectivity(as_networkx_graph(network)) >= k:
             edge_removed += 1
             i += 1
         else:
@@ -333,6 +345,11 @@ def get_max_edge_removal(network: nx.Graph, k: int, edge_list: list):
     return network, edge_removed
         
 
+def remove_edges(network, num_edges_to_remove, edge_list):
+    for i in range(num_edges_to_remove):
+        node1_id, node2_id = edge_list[i]
+        network.remove_edge(node1_id, node2_id)
+    return network
 
 
 def networkx_to_network(netx_graph, network_type=Network):
@@ -395,28 +412,28 @@ def wilson_ci(successes, trials, alpha=0.05):
 
 def print_results(list_results, n, k, trials=10000, alpha=0.05):
     prob = [result[0] for result in list_results]
-    num_pca = [result[1] for result in list_results]
+    num_cpa = [result[1] for result in list_results]
     num_dolev = [result[2] for result in list_results]
 
-    pca_low = []
-    pca_high = []
+    cpa_low = []
+    cpa_high = []
     dolev_low = []
     dolev_high = []
 
-    for p, pca_count, dolev_count in zip(prob, num_pca, num_dolev):
-        pca_l, pca_h = wilson_ci(pca_count, trials, alpha=alpha)
+    for p, cpa_count, dolev_count in zip(prob, num_cpa, num_dolev):
+        cpa_l, cpa_h = wilson_ci(cpa_count, trials, alpha=alpha)
         dolev_l, dolev_h = wilson_ci(dolev_count, trials, alpha=alpha)
 
-        pca_low.append(pca_l * trials)
-        pca_high.append(pca_h * trials)
+        cpa_low.append(cpa_l * trials)
+        cpa_high.append(cpa_h * trials)
         dolev_low.append(dolev_l * trials)
         dolev_high.append(dolev_h * trials)
 
     plt.figure(figsize=(20, 6))
-    plt.plot(prob, num_pca, color="blue", marker="o", label="PCA")
+    plt.plot(prob, num_cpa, color="blue", marker="o", label="CPA")
     plt.plot(prob, num_dolev, color="red", marker="o", label="Dolev")
 
-    plt.fill_between(prob, pca_low, pca_high, color="blue", alpha=0.15, label="PCA 95% CI")
+    plt.fill_between(prob, cpa_low, cpa_high, color="blue", alpha=0.15, label="CPA 95% CI")
     plt.fill_between(prob, dolev_low, dolev_high, color="red", alpha=0.15, label="Dolev 95% CI")
 
     plt.xlabel("Probability")
@@ -430,6 +447,12 @@ def print_results(list_results, n, k, trials=10000, alpha=0.05):
     
     
     
-
-        
+if __name__ == "__main__":
+    
+    # list of all json files in path 
+    DIR_PATH = pathlib.Path(__file__).parent / "nets" / "edge_remover" / "both_100_7"
+    json_files = [f for f in os.listdir(DIR_PATH) if f.endswith(".json")]
+    for json_file in json_files:
+        network = json_to_network(DIR_PATH / json_file, CPANetwork)
+        print(network.check_k_level_ordering(7), network.check_k_connectivity(7))
     

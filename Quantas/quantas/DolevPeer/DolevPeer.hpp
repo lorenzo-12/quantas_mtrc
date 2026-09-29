@@ -53,13 +53,15 @@ class DolevPeer : public Peer {
     int mDelivered = -1; // message that this peer delivered
 
     unordered_map<int, vector<unordered_set<interfaceId>>> receivedMessages = {}; // m -> list of path vectors from which this peer has received m
+    vector<DolevPeer *> * allPeers = nullptr; // pointer to all peers in the network (set in initParameters)
 
+    string logFile = ""; 
 
   private:
     void checkInStrm();
 
     json buildMsg(int m, const unordered_set<interfaceId> &path) const;
-    void propagateMsg(int m, const unordered_set<interfaceId> &path, interfaceId srcId = -1);
+    void propagateMsg(int m, const unordered_set<interfaceId> &path);
 
     void correctBehavior();
     void byzantineBehavior();

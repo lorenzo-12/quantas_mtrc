@@ -43,29 +43,36 @@ def generate_networks(n, k, attempts: int = 10000, net_to_generate: int = 10, co
         list_edges = list(G.edges())
         random.shuffle(list_edges)
         
-        pca_network = networkx_to_network(G, PCANetwork)
-        
-        net, edge_removed_dolev = get_max_edge_removal(G.copy(), k, list_edges)
-        dolev_network = networkx_to_network(net)
-        
-        edge_removed_pca = pca_network.get_max_edge_removal(k, list_edges)
-        
-        is_k_conncted = dolev_network.check_k_connectivity(k)
-        is_k_level_ordering = pca_network.check_k_level_ordering(k)
-        
         if combo=="dolev":
+            net = networkx_to_network(G, Network)
+            dolev_network, _ = get_max_edge_removal_dolev(net, k, list_edges)
             print(f"removed edges from Dolev network! Saving...", flush=True)
             save_network(dolev_network, DIR_PATH / f"dolev_{n}_{k}", f"dolev_network{cnt}")
             cnt += 1
             
-        if combo=="pca":
-            print(f"removed edges from PCA network! Saving...", flush=True)
-            save_network(pca_network, DIR_PATH / f"pca_{n}_{k}", f"pca_network{cnt}")
+        if combo=="cpa":
+            net = networkx_to_network(G, CPANetwork)
+            cpa_network, _ = get_max_edge_removal_cpa(net, k, list_edges)
+            print(f"removed edges from CPA network! Saving...", flush=True)
+            save_network(cpa_network, DIR_PATH / f"cpa_{n}_{k}", f"cpa_network{cnt}")
             cnt += 1
 
-        if is_k_conncted and is_k_level_ordering and combo=="both":
+        if combo=="both":
+            net = networkx_to_network(G, CPANetwork)
+            cpa_network, num_edge_removed_cpa = get_max_edge_removal_cpa(net, k, list_edges)
+            net = networkx_to_network(G, Network)
+            dolev_network, num_edge_removed_dolev = get_max_edge_removal_dolev(net, k, list_edges)
+            
+            net = remove_edges(G.copy(), num_edge_removed_cpa, list_edges)            
+            net = networkx_to_network(net, Network)
+            
+            # print is_k_conncted and is_k_level_ordering
+            is_k_conncted = dolev_network.check_k_connectivity(k)
+            is_k_level_ordering = cpa_network.check_k_level_ordering(k)
+            print(f"attempt {attempt} is_k_conncted: {is_k_conncted}, is_k_level_ordering: {is_k_level_ordering}", flush=True)
+            
             print(f"removed edges from both networks! Saving...", flush=True)
-            save_network(dolev_network, DIR_PATH / f"both_{n}_{k}", f"both_network{cnt}")
+            save_network(net, DIR_PATH / f"both_{n}_{k}", f"both_network{cnt}")
             cnt += 1
 
         attempt += 1
@@ -73,8 +80,8 @@ def generate_networks(n, k, attempts: int = 10000, net_to_generate: int = 10, co
     return cnt
 
 
-""" for n_val in [50,100]:
-    for k_val in [3,5,7]:
+""" for n_val in [100]:
+    for k_val in [7,5,3]:
         while True:
             print(RED + f"Trying to generate networks with k={k_val}" +  RESET, flush=True)
             x = generate_networks(n=n_val, k=k_val, attempts=1000, net_to_generate=10, combo="both")
@@ -117,8 +124,8 @@ def get_base_experiment_json():
     return exp["experiments"][0]
 
 
-def get_output_file(n, k, t, topology_name="both_networks0", algorithm="cpa"):
-    return f"results/{algorithm}_edge_remover_{n}_{k}_{t}_{topology_name}.json"
+def get_output_file(n, k, t, ts, tl, topology_name="both_networks0", algorithm="cpa"):
+    return f"results/{algorithm}_edge_remover_{n}_{k}_{t}_{ts}_{tl}_{topology_name}.json"
 
 
 def create_experiment_json(nx_file, output_file, t, ts, tl, n, algorithm):
@@ -138,7 +145,7 @@ def create_experiment_json(nx_file, output_file, t, ts, tl, n, algorithm):
     base_exp["topology"]["initialPeers"] = n
     base_exp["topology"]["initialPeerType"] = "CPAPeer" if algorithm == "cpa" else "DolevPeer"
     
-    base_exp["tests"] = 10
+    base_exp["tests"] = 1
     base_exp["rounds"] = 1000
     
     return base_exp
@@ -164,7 +171,7 @@ for n in [50, 100]:
                     final[t] = []
                 for file in get_json_files(n, k):
                     t_type, t_info, t_name = extract_info(file)
-                    output_file = get_output_file(n, k, t, file.stem, algorithm)
+                    output_file = get_output_file(n, k, t, ts, tl, file.stem, algorithm)
                     exp_json = create_experiment_json(file, output_file, t, ts, tl, n, algorithm)
                     final[t].append(exp_json)
 

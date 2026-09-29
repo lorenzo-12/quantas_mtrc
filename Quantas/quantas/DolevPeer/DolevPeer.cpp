@@ -14,6 +14,8 @@ QUANTAS. If not, see <https://www.gnu.org/licenses/>.
 
 #include <string>
 #include <iostream>
+#include <fstream>
+#include <chrono>
 #include "DolevPeer.hpp"
 #include "results.hpp"
 
@@ -54,6 +56,7 @@ DolevPeer::DolevPeer(const DolevPeer &rhs) : Peer(rhs) {
     delivered = rhs.delivered;
     deliveryRound = rhs.deliveryRound;
     mDelivered = rhs.mDelivered;
+    allPeers = rhs.allPeers;
 }
 
 DolevPeer::~DolevPeer() = default;
@@ -66,6 +69,12 @@ void DolevPeer::initParameters(const std::vector<Peer *> &peers, json parameters
     if (std::find(byzantines.begin(), byzantines.end(), publicId()) != byzantines.end()) {
         isByzantine = true;
     }
+    allPeers = new vector<DolevPeer *>();
+    for (Peer* peer : peers) {
+        allPeers->push_back(dynamic_cast<DolevPeer*>(peer));
+    }
+
+    logFile = parameters.value("logFile", "cout");
 }
 
 void DolevPeer::performComputation() {
@@ -79,11 +88,15 @@ void DolevPeer::performComputation() {
 }
 
 void DolevPeer::endOfRound(std::vector<Peer *> &peers) {
+
+    if (publicId() == 0) {
+        //cout << "Round " << RoundManager::currentRound() << "  for test - 50_7_" << ts << "_" << tl << endl;
+    }
     
     if (RoundManager::currentRound() == RoundManager::lastRound() && publicId() == 0) {
         json results = saveResults(peers);
         LogWriter::pushValue("results", results);
-        cout << "[Dolev] finished saving results for test" << endl;
+        cout << "[Dolev] finished saving results for test - 100_?_" << ts << "_" << tl << endl;
     }
 
 }
@@ -95,6 +108,41 @@ NetworkInterface *DolevPeer::releaseNetworkInterface() {
 }
 
 void DolevPeer::checkInStrm() {
+
+    bool terminate_computation = true;
+    int count_delivered = 0;
+    int count_total = 0;
+    vector<long> byzantine_ids = {};
+    if (publicId() == 0) cout << "peer to deliver: " ;
+    for (const auto peer : *allPeers) {
+        if (peer->isByzantine) {
+            byzantine_ids.push_back(peer->publicId());
+        }
+        if (peer->isByzantine == false && peer->delivered == false){
+            terminate_computation = false;
+            if (publicId() == 0) cout << peer->publicId() << " ";
+        }
+        if (peer->isByzantine == false){
+            count_total++;
+            if (peer->delivered) {
+                count_delivered++;
+            }
+        }
+    }
+    if (publicId() == 0) cout << endl;
+
+    if (publicId() == 0){
+        cout << "Round " << RoundManager::currentRound() << "  for test - 100_?_" << ts << "_" << tl << "  " << count_delivered << "/" << count_total << " - " << logFile <<endl;
+        if (terminate_computation) {
+            cout << "Terminating computation since all correct peers have delivered the message" << endl;
+        }
+    }
+
+    if (terminate_computation) {
+        return;
+    }
+
+    vector<int> toCheck = {};
     while (!inStreamEmpty()) {
         Packet packet = popInStream();
         interfaceId srcId = packet.sourceId();
@@ -106,31 +154,85 @@ void DolevPeer::checkInStrm() {
         // already sent this message, don't process again to avoid cycles
         if (path.find(publicId()) != path.end()) continue; 
 
+        // if already delivered means that I also sent the message (m, {sender})
+        // so I can skip processing other messages given that they will have a bigger path than this
+        if (delivered) return;
+
         // if this message is directly from the sender, deliver immediately
         if (packet.sourceId() == sender && path.size() == 0) {
             delivered = true;
             deliveryRound = RoundManager::currentRound();
             mDelivered = m;
-            //cout << "[DIRECT] Peer " << publicId() << " delivered message " << m << " in round " << deliveryRound << endl;
+
+            // send this message to allow all nodes to understand I delivered
+            // then return
+            propagateMsg(m, {sender});
+            return;
+        }
+        
+        // not enough neighbors to ever deliver, skip the disjoint check and don't propagate to avoid flooding the network
+        if (ts > neighbors().size()){
+            cout << "Peer " << publicId() << " has not enough neighbors" << endl;
+            continue; 
         }
 
-        // insert the source of the message into the path and store it as a received message, then propagate to neighbors
-        //cout << "Round: " << RoundManager::currentRound() << ": - Peer " << publicId() << "  <--- " << msg.dump() << " from " << packet.sourceId() << endl;
         path.insert(srcId);
-        receivedMessages[m].push_back(path);
-        propagateMsg(m, path, srcId);
+        if (!contained_in(receivedMessages[m], path)) {
+            receivedMessages[m].push_back(path);
+            propagateMsg(m, path);
 
-        // check if we can deliver the message now by checking if we have received it from ts+1 disjoint paths (removing the source)
-        vector<unordered_set<long>> modified_sets = remove_src(receivedMessages[m], 0);
+            if (find(toCheck.begin(), toCheck.end(), m) == toCheck.end()) {
+                toCheck.push_back(m);
+            }
+        }
+
+    }
+
+    // not enough neighbors to ever deliver, skip the disjoint check to save computation
+    if (ts >= neighbors().size()) {
+        cout << "Peer " << publicId() << " has not enough neighbors" << endl;
+        return;
+    }
+
+    // if not enough correct neighbors to ever deliver, skip the disjoint check to save computation
+    int byzantine_neighbors = 0;
+    for (interfaceId nbr : neighbors()) {
+        if (byzantine_ids.end() != find(byzantine_ids.begin(), byzantine_ids.end(), nbr)) {
+            byzantine_neighbors++;
+        }
+    }
+    if (neighbors().size() - byzantine_neighbors <= ts) {
+        cout << "Peer " << publicId() << " has not enough correct neighbors" << endl;
+        return;
+    }
+
+    for (const auto& m : toCheck) {
+        vector<unordered_set<long>> modified_sets = remove_unnecessary_paths(receivedMessages[m]);
+        receivedMessages[m] = modified_sets;
+        
+        modified_sets = remove_src(receivedMessages[m], 0);
+        auto start = chrono::high_resolution_clock::now();
         if (!delivered && k_disjoint(modified_sets, ts+1)) {
             delivered = true;
             deliveryRound = RoundManager::currentRound();
             mDelivered = m;
-            //cout << "Peer " << publicId() << " original sets" << endl;
-            //print_list_sets(modified_sets);
-            //cout << "[DISJOINT] Peer " << publicId() << " delivered message " << m << " in round " << deliveryRound << endl;
-        }
 
+            // send this message to allow all nodes to understand I delivered
+            // then return
+            propagateMsg(m, {sender});
+            return;
+        }
+        auto stop = chrono::high_resolution_clock::now();
+        auto duration = chrono::duration_cast<chrono::milliseconds>(stop - start);
+        //file << duration.count() << " ms\n";
+
+        if (m == 0){
+            string filename = "server_output/disjoint_set_" + to_string(publicId()) + ".txt";
+            ofstream file(filename, ios::app);
+            printAsJson(modified_sets, filename);
+            file.close();    
+        }
+        
     }
 }
 
@@ -141,7 +243,7 @@ json DolevPeer::buildMsg(int m, const unordered_set<interfaceId> &path) const {
     return payload;
 }
 
-void DolevPeer::propagateMsg(int m, const unordered_set<interfaceId> &path, interfaceId srcId) {
+void DolevPeer::propagateMsg(int m, const unordered_set<interfaceId> &path) {
     for (interfaceId peerId : path) {
         if (peerId == publicId()) {
             // already sent this message, don't propagate again to avoid cycles

@@ -40,10 +40,10 @@ def generate_networks(n, k, d, attempts: int = 10000, net_to_generate: int = 10,
         G = nx.random_regular_graph(d, n)
             
         dolev_network = networkx_to_network(G)
-        pca_network = networkx_to_network(G, PCANetwork)
+        cpa_network = networkx_to_network(G, CPANetwork)
         
         is_k_conncted = dolev_network.check_k_connectivity(k)
-        is_k_level_ordering = pca_network.check_k_level_ordering(k)
+        is_k_level_ordering = cpa_network.check_k_level_ordering(k)
         
         
         if is_k_conncted and combo=="dolev":
@@ -51,9 +51,9 @@ def generate_networks(n, k, d, attempts: int = 10000, net_to_generate: int = 10,
             save_network(dolev_network, DIR_PATH / f"dolev_{n}_{k}_{d}", f"dolev_network{cnt}")
             cnt += 1
             
-        if is_k_level_ordering and combo=="pca":
+        if is_k_level_ordering and combo=="cpa":
             print(f"Found a network with a {k}-level ordering! Saving...", flush=True)
-            save_network(pca_network, DIR_PATH / f"pca_{n}_{k}_{d}", f"pca_network{cnt}")
+            save_network(cpa_network, DIR_PATH / f"cpa_{n}_{k}_{d}", f"cpa_network{cnt}")
             cnt += 1
 
         if is_k_conncted and is_k_level_ordering and combo=="both":
@@ -115,8 +115,8 @@ def get_base_experiment_json():
     return exp["experiments"][0]
 
 
-def get_output_file(n, k, t, topology_name="both_networks0", algorithm="dolev"):
-    return f"results/{algorithm}_random_regular_{n}_{k}_{t}_{topology_name}.json"
+def get_output_file(n, k, t, ts, tl, topology_name="both_networks0", algorithm="dolev"):
+    return f"results/{algorithm}_random_regular_{n}_{k}_{t}_{ts}_{tl}_{topology_name}.json"
 
 
 def create_experiment_json(nx_file, output_file, t, ts, tl, n, algorithm):
@@ -163,7 +163,7 @@ for n in [50, 100]:
                     final[t] = []
                 for file in get_json_files(n, k):
                     t_type, t_info, t_name = extract_info(file)
-                    output_file = get_output_file(n, k, t, file.stem, algorithm)
+                    output_file = get_output_file(n, k, t, ts, tl, file.stem, algorithm)
                     exp_json = create_experiment_json(file, output_file, t, ts, tl, n, algorithm)
                     final[t].append(exp_json)
                 

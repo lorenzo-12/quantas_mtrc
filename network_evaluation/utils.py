@@ -17,13 +17,13 @@ def clear_file_csv(results_file):
         os.remove(results_file)
      
 
-def append_result_to_file(results_file, edge_prob, pca_count, dolev_count, tries):
+def append_result_to_file(results_file, edge_prob, cpa_count, dolev_count, tries):
     file_exists = os.path.exists(results_file)
     with open(results_file, "a", newline="") as f:
         writer = csv.writer(f)
         if not file_exists:
-            writer.writerow(["edge_prob", "pca_count", "dolev_count", "attempts_per_edge_prob"])
-        writer.writerow([f"{edge_prob:.2f}", pca_count, dolev_count, tries])    
+            writer.writerow(["edge_prob", "cpa_count", "dolev_count", "attempts_per_edge_prob"])
+        writer.writerow([f"{edge_prob:.2f}", cpa_count, dolev_count, tries])    
 
 def load_settings(file: str = "settings/settings.json"):
     
@@ -49,7 +49,7 @@ def get_remaining_tries(results_file, attempts_per_edge_prob, min_edge_prob, max
     
     lines = open(results_file, "r").readlines()
     for line in lines[1:]:  # Skip header
-        edge_prob, pca_count, dolev_count, attempt = line.strip().split(",")
+        edge_prob, cpa_count, dolev_count, attempt = line.strip().split(",")
         edge_prob = round(float(edge_prob), 2)
         attempt = int(attempt)
         if attempt == attempts_per_edge_prob and edge_prob in remaining_tries:

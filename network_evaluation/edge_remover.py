@@ -32,13 +32,13 @@ def load_settings(file: str = "settings/edge_remover.json"):
     return n, min_k, max_k, attemps, max_workers
 
 
-def append_result_to_file(n, k, pca_count, dolev_count, avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets, attempts):
+def append_result_to_file(n, k, cpa_count, dolev_count, avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets, attempts):
     file_exists = os.path.exists(CSV_FILE)
     with open(CSV_FILE, "a", newline="") as f:
         writer = csv.writer(f)
         if not file_exists:
-            writer.writerow(["n", "k", "pca_count", "dolev_count", "avg_edge_removed_pca_nets", "avg_edge_removed_dolev_nets", "attempts"])
-        writer.writerow([f"{n}", f"{k}", pca_count, dolev_count, avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets, attempts])
+            writer.writerow(["n", "k", "cpa_count", "dolev_count", "avg_edge_removed_cpa_nets", "avg_edge_removed_dolev_nets", "attempts"])
+        writer.writerow([f"{n}", f"{k}", cpa_count, dolev_count, avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets, attempts])
         
 
 def get_remaining_tries(min_k: int, max_k:int, attempts: int):
@@ -61,10 +61,10 @@ def get_remaining_tries(min_k: int, max_k:int, attempts: int):
 
 def generate_networks(n, k, attempts: int = 10000, progress_counter=None, progress_lock=None, total_attempts=None, stop_flag=None):
     attempt = 1
-    pca_nets = []
+    cpa_nets = []
     dolev_nets = []
     edge_removed_dolev_nets = []
-    edge_removed_pca_nets = []
+    edge_removed_cpa_nets = []
     while attempt <= attempts:
         #print(f"attempt {attempt}", flush=True)
         if stop_flag is not None and stop_flag.value:
@@ -75,15 +75,15 @@ def generate_networks(n, k, attempts: int = 10000, progress_counter=None, progre
         list_edges = list(G.edges())
         random.shuffle(list_edges)
         
-        pca_network = networkx_to_network(G, PCANetwork)
+        cpa_network = networkx_to_network(G, CPANetwork)
         
         net, edge_removed_dolev = get_max_edge_removal(G.copy(), k, list_edges)
         edge_removed_dolev_nets.append((edge_removed_dolev, attempt))
         dolev_nets.append((networkx_to_network(net), attempt))
         
-        edge_removed_pca = pca_network.get_max_edge_removal(k, list_edges)
-        edge_removed_pca_nets.append((edge_removed_pca, attempt))
-        pca_nets.append((pca_network, attempt))
+        edge_removed_cpa = cpa_network.get_max_edge_removal(k, list_edges)
+        edge_removed_cpa_nets.append((edge_removed_cpa, attempt))
+        cpa_nets.append((cpa_network, attempt))
                 
                 
         #print(f"-----------------------------------")
@@ -107,21 +107,21 @@ def generate_networks(n, k, attempts: int = 10000, progress_counter=None, progre
 
         attempt += 1
 
-    """ for net, attempt in pca_nets:
-        save_network(net, DIR_PATH / f"pca_{n}_{k}", f"pca_network{attempt}")
+    """ for net, attempt in cpa_nets:
+        save_network(net, DIR_PATH / f"cpa_{n}_{k}", f"cpa_network{attempt}")
 
     for net, attempt in dolev_nets:
         save_network(net, DIR_PATH / f"dolev_{n}_{k}", f"dolev_network{attempt}") """
     
-    avg_edge_removed_pca_nets = sum([x[0] for x in edge_removed_pca_nets]) / len(edge_removed_pca_nets) if edge_removed_pca_nets else 0
+    avg_edge_removed_cpa_nets = sum([x[0] for x in edge_removed_cpa_nets]) / len(edge_removed_cpa_nets) if edge_removed_cpa_nets else 0
     avg_edge_removed_dolev_nets = sum([x[0] for x in edge_removed_dolev_nets]) / len(edge_removed_dolev_nets) if edge_removed_dolev_nets else 0
     
     
-    return k, len(pca_nets), len(dolev_nets), avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets
+    return k, len(cpa_nets), len(dolev_nets), avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets
 
 
 def edge_remover_plot():
-    results = "results/edge_remover.csv"
+    results = "results_100_nodes/edge_remover.csv"
     if not os.path.exists(results):
         print(f"No results file found at {results}. Please run the edge_remover script first.")
         return
@@ -133,38 +133,39 @@ def edge_remover_plot():
         for row in reader:
             if len(row) < 7:
                 continue
-            n, k, pca_count, dolev_count, avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets, attempts = row
+            n, k, cpa_count, dolev_count, avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets, attempts = row
             n = int(n)
             k = int(k)
-            pca_count = int(pca_count)
+            cpa_count = int(cpa_count)
             dolev_count = int(dolev_count)
-            avg_edge_removed_pca_nets = float(avg_edge_removed_pca_nets)
+            avg_edge_removed_cpa_nets = float(avg_edge_removed_cpa_nets)
             avg_edge_removed_dolev_nets = float(avg_edge_removed_dolev_nets)
             attempts = int(attempts)
 
             if n != 100:
                 continue
             if k not in res:
-                res[k] = [avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets]
+                res[k] = [avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets]
     
     ks = sorted(res.keys())
-    avg_edge_removed_pca_nets = [res[k][0] for k in ks]
+    avg_edge_removed_cpa_nets = [res[k][0] for k in ks]
     avg_edge_removed_dolev_nets = [res[k][1] for k in ks]
     plt.figure(figsize=(10, 7))
-    plt.plot(ks, avg_edge_removed_pca_nets, marker='o', label='PCA Networks')
+    plt.plot(ks, avg_edge_removed_cpa_nets, marker='o', label='CPA Networks')
     plt.plot(ks, avg_edge_removed_dolev_nets, marker='o', label='Dolev Networks')
-    plt.xlabel('connectivity (k)', fontsize=FT)
+    plt.xlabel('k', fontsize=FT)
     plt.xticks(ks, fontsize=FT-4)
     plt.ylabel('Average Edges Removed \nto Disconnect Network', fontsize=FT)
-    plt.ylim(top=5000)
+    plt.ylim(top=2000)
     plt.yticks(fontsize=FT-4)
-    plt.title('Edge Removal Comparison for a network of n=100 nodes\n on 1000 attempts', fontsize=FT)
+    #plt.title('Edge Removal Comparison for a network of n=100 nodes\n on 1000 attempts', fontsize=FT)
     plt.legend(fontsize=FT-3)
-    plt.savefig("img/edge_remover_plot.png", dpi=600)
-    plt.savefig("img/edge_remover_plot.pdf", dpi=600)
+    plt.tight_layout()
+    #plt.savefig("img/edge_remover_plot.png", dpi=600, bbox_inches="tight", pad_inches=0.02)
+    plt.savefig("img/edge_remover_plot.pdf", dpi=600, bbox_inches="tight", pad_inches=0.02)
     
     
-    results = "results/edge_remover.csv"
+    results = "results_100_nodes/edge_remover.csv"
     if not os.path.exists(results):
         print(f"No results file found at {results}. Please run the edge_remover script first.")
         return
@@ -176,35 +177,36 @@ def edge_remover_plot():
         for row in reader:
             if len(row) < 7:
                 continue
-            n, k, pca_count, dolev_count, avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets, attempts = row
+            n, k, cpa_count, dolev_count, avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets, attempts = row
             n = int(n)
             k = int(k)
-            pca_count = int(pca_count)
+            cpa_count = int(cpa_count)
             dolev_count = int(dolev_count)
-            avg_edge_removed_pca_nets = float(avg_edge_removed_pca_nets)
+            avg_edge_removed_cpa_nets = float(avg_edge_removed_cpa_nets)
             avg_edge_removed_dolev_nets = float(avg_edge_removed_dolev_nets)
             attempts = int(attempts)
 
             if n != 100:
                 continue
             if k not in res:
-                res[k] = [5000 - avg_edge_removed_pca_nets, 5000 -avg_edge_removed_dolev_nets]
+                res[k] = [5000 - avg_edge_removed_cpa_nets, 5000 -avg_edge_removed_dolev_nets]
     
     ks = sorted(res.keys())
-    avg_edge_removed_pca_nets = [res[k][0] for k in ks]
+    avg_edge_removed_cpa_nets = [res[k][0] for k in ks]
     avg_edge_removed_dolev_nets = [res[k][1] for k in ks]
     plt.figure(figsize=(10, 7))
-    plt.plot(ks, avg_edge_removed_pca_nets, marker='o', label='PCA Networks')
+    plt.plot(ks, avg_edge_removed_cpa_nets, marker='o', label='CPA Networks')
     plt.plot(ks, avg_edge_removed_dolev_nets, marker='o', label='Dolev Networks')
-    plt.xlabel('connectivity (k)', fontsize=FT)
+    plt.xlabel('k', fontsize=FT)
     plt.xticks(ks, fontsize=FT-4)
-    plt.ylabel('Average Minimum Edges needed\n to keep Network Connected', fontsize=FT)
-    plt.ylim(top=5000)
+    plt.ylabel('Avg Minimum Edges \n for connectivity k', fontsize=FT)
+    plt.ylim(top=2000)
     plt.yticks(fontsize=FT-4)
-    plt.title('Edge Removal Inverse Comparison for a network of n=100 nodes\n on 1000 attempts', fontsize=FT)
+    #plt.title('Edge Removal Inverse Comparison for a network of n=100 nodes\n on 1000 attempts', fontsize=FT)
     plt.legend(fontsize=FT-3)
-    plt.savefig("img/edge_remover_plot_inverse.png", dpi=600)
-    plt.savefig("img/edge_remover_plot_inverse.pdf", dpi=600)
+    plt.tight_layout()
+    #plt.savefig("img/edge_remover_plot_inverse.png", dpi=600, bbox_inches="tight", pad_inches=0.02)
+    plt.savefig("img/edge_remover_plot_inverse.pdf", dpi=600, bbox_inches="tight", pad_inches=0.02)
 
 
 
@@ -219,7 +221,7 @@ if __name__ == "__main__":
     
     for k in remaining_k:
 
-        clear_directory(DIR_PATH / f"pca_{n}_{k}")
+        clear_directory(DIR_PATH / f"cpa_{n}_{k}")
         clear_directory(DIR_PATH / f"dolev_{n}_{k}")
         manager = Manager()
         progress_counter = manager.Value('i', 0)
@@ -240,10 +242,10 @@ if __name__ == "__main__":
             )
 
             try:
-                k, pca_count, dolev_count, avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets = future.result()
+                k, cpa_count, dolev_count, avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets = future.result()
                 append_result_to_file(
-                    n, k, pca_count, dolev_count,
-                    avg_edge_removed_pca_nets, avg_edge_removed_dolev_nets, attempts
+                    n, k, cpa_count, dolev_count,
+                    avg_edge_removed_cpa_nets, avg_edge_removed_dolev_nets, attempts
                 )
             except Exception as exc:
                 print(f"[main] generated an exception: {exc}", flush=True) """
