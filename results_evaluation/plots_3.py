@@ -548,8 +548,10 @@ plot_k7(50, ts=1, tl=5) """
 with open("results_summary_100.json", "r") as f:
     X = json.load(f)
 plot_k3(100, ts=1, tl=1)
+
 plot_k5(100, ts=3, tl=1)
-plot_k7(100, ts=5, tl=1)
-plot_k3(100, ts=1, tl=1)
 plot_k5(100, ts=1, tl=3)
+
+plot_k7(100, ts=5, tl=1)
 plot_k7(100, ts=1, tl=5)
+plot_k7(100, ts=3, tl=3)
