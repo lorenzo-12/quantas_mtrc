@@ -40,9 +40,6 @@ def generate_scripts_files():
         script_path = SCRIPTS_DIR / f"{f.stem}.sh"
         with open(script_path, "w") as script_file:
             script_file.write(text)
-    
-    # run in the terminal
-    os.system("chmod +x /home/difilippo/quantas_MTRC/Quantas/scripts/*.sh")
 
 
 def get_corresponding_script_file(result_file):
