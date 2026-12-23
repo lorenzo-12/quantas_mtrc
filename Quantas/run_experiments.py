@@ -22,11 +22,11 @@ args = parser.parse_args()
 
 print(f"Running script with n={args.n}, t={args.t}...")
 
-TOPOLOGIES_DIR = pathlib.Path(__file__).parent / "quantas" / f"topologies_{args.n}"
+TOPOLOGIES_DIR = pathlib.Path(__file__).parent / "quantas" / f"topologies_{args.n}_test"
 RESULTS_DIR = pathlib.Path(__file__).parent / f"results_{args.n}"
 
 # max runtime per topology (seconds)
-TIMEOUT_SECONDS = 60 * 60 * 1  # 4 hours
+TIMEOUT_SECONDS = 60 * 60 * 2  # 2 hours
 
 def get_topology_files():
     return [f for f in TOPOLOGIES_DIR.iterdir() if f.is_file() and f.suffix == ".json"]
@@ -82,7 +82,7 @@ def run_scripts():
         try:
             try:
                 subprocess.run(
-                    ["make", "run", f"INPUTFILE=quantas/topologies_{args.n}/{topology_file.name}"],
+                    ["make", "run", f"INPUTFILE=quantas/topologies_{args.n}_test/{topology_file.name}"],
                     check=True,
                     timeout=TIMEOUT_SECONDS,
                 )

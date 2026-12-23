@@ -1,15 +1,19 @@
 {
-    "Peak Memory KB": 39504,
-    "RunTime": 0.435098334,
+    "Peak Memory KB": 36096,
+    "RunTime": 0.248394959,
     "tests": [
         {
             "results": [
                 {
-                    "avgDeliveryRound": 5.741573033707865,
-                    "avgMessagesSent": 208.76,
-                    "avgSafety": 91.01,
+                    "avgDeliveryRound": 5.640449438202247,
+                    "avgMessagesSent": 212.13,
+                    "avgSafety": 100.0,
                     "avgTermination": 100.0,
-                    "totalMessagesSent": 18580
+                    "deliveredMessages": {
+                        "0": 11,
+                        "1": 78
+                    },
+                    "totalMessagesSent": 18880
                 }
             ]
         }

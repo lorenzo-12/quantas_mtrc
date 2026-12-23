@@ -10,12 +10,30 @@ using namespace std;
 
 namespace quantas {
 
+    inline json getMessagesDelivered(const vector<Peer *> &peers) {
+        json deliveredMessages = json::object();
+        deliveredMessages["0"] = 0;
+        deliveredMessages["1"] = 0;
+        for (Peer *peerPtr : peers) {
+            if (auto *dolevpeer = dynamic_cast<DolevPeer *>(peerPtr)) {
+                if (dolevpeer->delivered) {
+                    const string message = to_string(dolevpeer->mDelivered);
+                    deliveredMessages[message] = deliveredMessages.value(message, 0) + 1;
+                }
+            }
+        }
+
+        return deliveredMessages;
+    }
+
     inline double getSafety(const vector<Peer *> &peers) {
         map<int, int> deliveryCount;
+        deliveryCount[0] = 0;
+        deliveryCount[1] = 0;
         int totalDelivered = 0;
         for (Peer *peerPtr : peers) {
             if (auto *dolevpeer = dynamic_cast<DolevPeer *>(peerPtr)) {
-                if (dolevpeer->delivered && !dolevpeer->isByzantine) {
+                if (dolevpeer->delivered && !dolevpeer->isByzantine && dolevpeer->mDelivered == 0) {
                     deliveryCount[dolevpeer->mDelivered]++;
                     totalDelivered++;
                 }
@@ -23,10 +41,9 @@ namespace quantas {
         }
 
         double safety = 0.0;
-        for (const auto &entry : deliveryCount) {
-            double perc = static_cast<double>(entry.second) / totalDelivered;
-            safety = max(safety, perc);
-        }
+        int x = deliveryCount[0];
+        double perc = static_cast<double>(x) / totalDelivered;
+        safety = max(safety, perc);
 
         safety *= 100.0; // convert to percentage
         safety = round(safety * 100.0) / 100.0; // round to 2 decimal places
@@ -107,6 +124,7 @@ namespace quantas {
         double avgSafety = getSafety(peers);
         int totalMessagesSent = getTotalMessagesSent(peers);
         double avgMessagesSent = getAvgMessagesSent(peers);
+        json deliveredMessages = getMessagesDelivered(peers);
 
         //cout << "Average Delivery Round: " << avgDeliveryRound << endl;
         //cout << "Average Termination: " << avgTermination << "%" << endl;
@@ -117,7 +135,8 @@ namespace quantas {
                 {"avgTermination", avgTermination},
                 {"avgSafety", avgSafety},
                 {"totalMessagesSent", totalMessagesSent},
-                {"avgMessagesSent", avgMessagesSent}
+                {"avgMessagesSent", avgMessagesSent},
+                {"deliveredMessages", deliveredMessages}
         };
     }
 }
