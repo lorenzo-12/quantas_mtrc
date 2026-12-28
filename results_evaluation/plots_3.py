@@ -39,11 +39,11 @@ FT = 16
 colors = [RED2, ORANGE2, BLUE2, PURPLE2, GREEN2, BROWN2]
 colors_plot = {
     "edge_remover_dolev": RED2,
-    "edge_remover_both": ORANGE2,
+    "edge_remover_cpa": ORANGE2,
     "erdos_renyi_dolev": BLUE2,
-    "erdos_renyi_both": PURPLE2,
+    "erdos_renyi_cpa": PURPLE2,
     "random_regular_dolev": GREEN2,
-    "random_regular_both": BROWN2,
+    "random_regular_cpa": BROWN2,
 }
 
 
@@ -179,7 +179,7 @@ def plot_k3(n, ts=1, tl=1):
         col_panels = [
             (Y, f"Liveness"),
             (Z, f"Safety"),
-            (K, f"Delivery Round")
+            (K, f"Delivery Time")
         ]
 
         # plot columns for this row / algorithm
@@ -198,15 +198,15 @@ def plot_k3(n, ts=1, tl=1):
                         y.append(mean)
                         y_low.append(low)
                         y_high.append(high)
-                    label_tmp = f"{top_type}_{net_type}"
+                    label_tmp = f"{top_type}_{net_type}".replace("both", "cpa")
                     color_tmp = colors_plot.get(label_tmp, colors[cnt])
-                    ax.plot(x, y, label=label_tmp, color=color_tmp)
+                    ax.plot(x, y, label=f"{label_tmp}_top", color=color_tmp)
                     ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                     cnt += 1
                     last_x = x
 
             ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
-            ax.set_title(f"{panel_title} ({alg})", fontsize=FT)
+            ax.set_title(f"{panel_title} ({alg}_alg)", fontsize=FT)
             ax.grid(True)
             ax.set_xticks([t for t in last_x])
             ax.set_yticks([0, 25, 50, 75, 100])
@@ -229,15 +229,15 @@ def plot_k3(n, ts=1, tl=1):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                label_tmp = f"{top_type}_{net_type}"
+                label_tmp = f"{top_type}_{net_type}".replace("both", "cpa")
                 color_tmp = colors_plot.get(label_tmp, colors[cnt])
-                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.plot(x, y, label=f"{label_tmp}_top", color=color_tmp)
                 ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
                 last_x = x
 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
-        ax.set_title(f"Msgs Sent per Node ({alg})", fontsize=FT)
+        ax.set_title(f"Communication Cost ({alg}_alg)", fontsize=FT)
         ax.grid(True)
         ax.set_xticks([t for t in last_x])
         if alg == "dolev":
@@ -250,14 +250,14 @@ def plot_k3(n, ts=1, tl=1):
     # set column y-labels (leftmost column) and shared labels per column
     axes[0][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
     axes[0][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
-    axes[0][2].set_ylabel(f"Avg Delivery", fontsize=FT)
+    axes[0][2].set_ylabel(f"Avg Delivery \nRound", fontsize=FT)
 
     axes[1][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
     axes[1][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
-    axes[1][2].set_ylabel(f"Avg Delivery", fontsize=FT)
+    axes[1][2].set_ylabel(f"Avg Delivery \nRound", fontsize=FT)
 
-    axes[2][0].set_ylabel(f"Avg Msgs sent", fontsize=FT)
-    axes[2][1].set_ylabel(f"Avg Msgs sent", fontsize=FT)
+    axes[2][0].set_ylabel(f"Avg Msgs sent\n Per Node", fontsize=FT)
+    axes[2][1].set_ylabel(f"Avg Msgs sent\n Per Node", fontsize=FT)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(
@@ -271,6 +271,19 @@ def plot_k3(n, ts=1, tl=1):
     )
 
     fig.subplots_adjust(top=0.80)
+    
+    # Increase horizontal spacing between last-row plots
+    offset = 0.025
+
+    for col, direction in enumerate([-1, 1]):
+        ax = axes[2][col]
+        pos = ax.get_position()
+        ax.set_position([
+            pos.x0 + direction * offset,
+            pos.y0,
+            pos.width,
+            pos.height
+        ])
 
     plt.savefig(
         f"plots_test/all_algs_n{n}_k{k}_ts{ts}_tl{tl}.pdf",
@@ -313,7 +326,7 @@ def plot_k5(n, ts=3, tl=1):
         col_panels = [
             (Y, f"Liveness"),
             (Z, f"Safety"),
-            (K, f"Delivery Round")
+            (K, f"Delivery Time")
         ]
 
         # plot columns for this row / algorithm
@@ -332,15 +345,15 @@ def plot_k5(n, ts=3, tl=1):
                         y.append(mean)
                         y_low.append(low)
                         y_high.append(high)
-                    label_tmp = f"{top_type}_{net_type}"
+                    label_tmp = f"{top_type}_{net_type}".replace("both", "cpa")
                     color_tmp = colors_plot.get(label_tmp, colors[cnt])
-                    ax.plot(x, y, label=label_tmp, color=color_tmp)
+                    ax.plot(x, y, label=f"{label_tmp}_top", color=color_tmp)
                     ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                     cnt += 1
                     last_x = x
 
             ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
-            ax.set_title(f"{panel_title} ({alg})", fontsize=FT)
+            ax.set_title(f"{panel_title} ({alg}_alg)", fontsize=FT)
             ax.grid(True)
             ax.set_xticks([t for t in last_x])
             ax.set_yticks([0, 25, 50, 75, 100])
@@ -363,15 +376,15 @@ def plot_k5(n, ts=3, tl=1):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                label_tmp = f"{top_type}_{net_type}"
+                label_tmp = f"{top_type}_{net_type}".replace("both", "cpa")
                 color_tmp = colors_plot.get(label_tmp, colors[cnt])
-                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.plot(x, y, label=f"{label_tmp}_top", color=color_tmp)
                 ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
                 last_x = x
 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
-        ax.set_title(f"Msgs Sent per Node ({alg})", fontsize=FT)
+        ax.set_title(f"Communication Cost ({alg}_alg)", fontsize=FT)
         ax.grid(True)
         ax.set_xticks([t for t in last_x])
         if alg == "dolev":
@@ -385,16 +398,16 @@ def plot_k5(n, ts=3, tl=1):
             ax.set_ylim(0, 30)
 
     # set column y-labels (leftmost column) and shared labels per column
-    axes[0][0].set_ylabel(f"AvgLiveness (%)", fontsize=FT)
+    axes[0][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
     axes[0][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
-    axes[0][2].set_ylabel(f"Avg Delivery", fontsize=FT)
+    axes[0][2].set_ylabel(f"Avg Delivery \nRound", fontsize=FT)
 
     axes[1][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
     axes[1][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
-    axes[1][2].set_ylabel(f"Avg Delivery", fontsize=FT)
+    axes[1][2].set_ylabel(f"Avg Delivery \nRound", fontsize=FT)
 
-    axes[2][0].set_ylabel(f"Avg Msgs sent", fontsize=FT)
-    axes[2][1].set_ylabel(f"Avg Msgs sent", fontsize=FT)
+    axes[2][0].set_ylabel(f"Avg Msgs sent\n Per Node", fontsize=FT)
+    axes[2][1].set_ylabel(f"Avg Msgs sent\n Per Node", fontsize=FT)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(
@@ -408,6 +421,19 @@ def plot_k5(n, ts=3, tl=1):
     )
 
     fig.subplots_adjust(top=0.80)
+    
+    # Increase horizontal spacing between last-row plots
+    offset = 0.025
+
+    for col, direction in enumerate([-1, 1]):
+        ax = axes[2][col]
+        pos = ax.get_position()
+        ax.set_position([
+            pos.x0 + direction * offset,
+            pos.y0,
+            pos.width,
+            pos.height
+        ])
 
     plt.savefig(
         f"plots_test/all_algs_n{n}_k{k}_ts{ts}_tl{tl}.pdf",
@@ -451,7 +477,7 @@ def plot_k7(n, ts=5, tl=1):
         col_panels = [
             (Y, f"Liveness"),
             (Z, f"Safety"),
-            (K, f"Delivery Round")
+            (K, f"Delivery Time")
         ]
 
         # plot columns for this row / algorithm
@@ -470,15 +496,15 @@ def plot_k7(n, ts=5, tl=1):
                         y.append(mean)
                         y_low.append(low)
                         y_high.append(high)
-                    label_tmp = f"{top_type}_{net_type}"
+                    label_tmp = f"{top_type}_{net_type}".replace("both", "cpa")
                     color_tmp = colors_plot.get(label_tmp, colors[cnt])
-                    ax.plot(x, y, label=label_tmp, color=color_tmp)
+                    ax.plot(x, y, label=f"{label_tmp}_top", color=color_tmp)
                     ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                     cnt += 1
                     last_x = x
 
             ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
-            ax.set_title(f"{panel_title} ({alg})", fontsize=FT)
+            ax.set_title(f"{panel_title} ({alg}_alg)", fontsize=FT)
             ax.grid(True)
             ax.set_xticks([t for t in last_x])
             ax.set_yticks([0, 25, 50, 75, 100])
@@ -501,15 +527,15 @@ def plot_k7(n, ts=5, tl=1):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                label_tmp = f"{top_type}_{net_type}"
+                label_tmp = f"{top_type}_{net_type}".replace("both", "cpa")
                 color_tmp = colors_plot.get(label_tmp, colors[cnt])
-                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.plot(x, y, label=f"{label_tmp}_top", color=color_tmp)
                 ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
                 last_x = x
 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
-        ax.set_title(f"Msgs Sent per Node ({alg})", fontsize=FT)
+        ax.set_title(f"Communication Cost ({alg}_alg)", fontsize=FT)
         ax.grid(True)
         ax.set_xticks([t for t in last_x])
         if alg == "dolev":
@@ -525,14 +551,14 @@ def plot_k7(n, ts=5, tl=1):
     # set column y-labels (leftmost column) and shared labels per column
     axes[0][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
     axes[0][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
-    axes[0][2].set_ylabel(f"Avg Delivery", fontsize=FT)
+    axes[0][2].set_ylabel(f"Avg Delivery \nRound", fontsize=FT)
 
     axes[1][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
     axes[1][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
-    axes[1][2].set_ylabel(f"Avg Delivery", fontsize=FT)
+    axes[1][2].set_ylabel(f"Avg Delivery \nRound", fontsize=FT)
 
-    axes[2][0].set_ylabel(f"Avg Msgs sent", fontsize=FT)
-    axes[2][1].set_ylabel(f"Avg Msgs sent", fontsize=FT)
+    axes[2][0].set_ylabel(f"Avg Msgs sent\n Per Node", fontsize=FT)
+    axes[2][1].set_ylabel(f"Avg Msgs sent\n Per Node", fontsize=FT)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(
@@ -546,6 +572,19 @@ def plot_k7(n, ts=5, tl=1):
     )
 
     fig.subplots_adjust(top=0.80)
+    
+    # Increase horizontal spacing between last-row plots
+    offset = 0.025
+
+    for col, direction in enumerate([-1, 1]):
+        ax = axes[2][col]
+        pos = ax.get_position()
+        ax.set_position([
+            pos.x0 + direction * offset,
+            pos.y0,
+            pos.width,
+            pos.height
+        ])
 
     plt.savefig(
         f"plots_test/all_algs_n{n}_k{k}_ts{ts}_tl{tl}.pdf",
