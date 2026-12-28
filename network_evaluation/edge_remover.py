@@ -189,7 +189,7 @@ def edge_remover_plot():
             if n != 100:
                 continue
             if k not in res:
-                res[k] = [5000 - avg_edge_removed_cpa_nets, 5000 -avg_edge_removed_dolev_nets]
+                res[k] = [4950 - avg_edge_removed_cpa_nets, 4950 -avg_edge_removed_dolev_nets]
     
     ks = sorted(res.keys())
     avg_edge_removed_cpa_nets = [res[k][0] for k in ks]
