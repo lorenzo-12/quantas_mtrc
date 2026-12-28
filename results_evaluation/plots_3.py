@@ -49,7 +49,7 @@ colors_plot = {
 
 W = 4
 H = 3
-SKIP = True
+SKIP = False
 
 
 def get_ci(data):
