@@ -37,6 +37,15 @@ FT = 16
 
 #colors = [RED1, GREEN1, BLUE1, RED3, GREEN3, BLUE3]
 colors = [RED2, ORANGE2, BLUE2, PURPLE2, GREEN2, BROWN2]
+colors_plot = {
+    "edge_remover_dolev": RED2,
+    "edge_remover_both": ORANGE2,
+    "erdos_renyi_dolev": BLUE2,
+    "erdos_renyi_both": PURPLE2,
+    "random_regular_dolev": GREEN2,
+    "random_regular_both": BROWN2,
+}
+
 
 W = 4
 H = 3
@@ -146,7 +155,7 @@ def plot_k3(n, ts=1, tl=1):
     
     # create 3 rows and 3 columns with gridspec for centered row 3
     fig = plt.figure(figsize=(W*3, H*3))
-    gs = gridspec.GridSpec(3, 6, figure=fig, hspace=0.5, wspace=1)
+    gs = gridspec.GridSpec(3, 6, figure=fig, hspace=0.6, wspace=1.3)
     
     # Create axes array
     axes = [[None for _ in range(3)] for _ in range(3)]
@@ -189,8 +198,10 @@ def plot_k3(n, ts=1, tl=1):
                         y.append(mean)
                         y_low.append(low)
                         y_high.append(high)
-                    ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                    ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                    label_tmp = f"{top_type}_{net_type}"
+                    color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                    ax.plot(x, y, label=label_tmp, color=color_tmp)
+                    ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                     cnt += 1
                     last_x = x
 
@@ -218,8 +229,10 @@ def plot_k3(n, ts=1, tl=1):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
                 last_x = x
 
@@ -235,12 +248,12 @@ def plot_k3(n, ts=1, tl=1):
             ax.set_ylim(0, 30)
 
     # set column y-labels (leftmost column) and shared labels per column
-    axes[0][0].set_ylabel(f"AvgLiveness (%)", fontsize=FT)
-    axes[0][1].set_ylabel(f"avgSafety (%)", fontsize=FT)
+    axes[0][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
+    axes[0][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
     axes[0][2].set_ylabel(f"Avg Delivery", fontsize=FT)
 
-    axes[1][0].set_ylabel(f"AvgLiveness (%)", fontsize=FT)
-    axes[1][1].set_ylabel(f"avgSafety (%)", fontsize=FT)
+    axes[1][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
+    axes[1][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
     axes[1][2].set_ylabel(f"Avg Delivery", fontsize=FT)
 
     axes[2][0].set_ylabel(f"Avg Msgs sent", fontsize=FT)
@@ -276,7 +289,7 @@ def plot_k5(n, ts=3, tl=1):
     
     # create 3 rows and 3 columns with gridspec for centered row 3
     fig = plt.figure(figsize=(W*3, H*3))
-    gs = gridspec.GridSpec(3, 6, figure=fig, hspace=0.5, wspace=1)
+    gs = gridspec.GridSpec(3, 6, figure=fig, hspace=0.6, wspace=1.3)
     
     # Create axes array
     axes = [[None for _ in range(3)] for _ in range(3)]
@@ -319,8 +332,10 @@ def plot_k5(n, ts=3, tl=1):
                         y.append(mean)
                         y_low.append(low)
                         y_high.append(high)
-                    ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                    ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                    label_tmp = f"{top_type}_{net_type}"
+                    color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                    ax.plot(x, y, label=label_tmp, color=color_tmp)
+                    ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                     cnt += 1
                     last_x = x
 
@@ -348,8 +363,10 @@ def plot_k5(n, ts=3, tl=1):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
                 last_x = x
 
@@ -369,11 +386,11 @@ def plot_k5(n, ts=3, tl=1):
 
     # set column y-labels (leftmost column) and shared labels per column
     axes[0][0].set_ylabel(f"AvgLiveness (%)", fontsize=FT)
-    axes[0][1].set_ylabel(f"avgSafety (%)", fontsize=FT)
+    axes[0][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
     axes[0][2].set_ylabel(f"Avg Delivery", fontsize=FT)
 
-    axes[1][0].set_ylabel(f"AvgLiveness (%)", fontsize=FT)
-    axes[1][1].set_ylabel(f"avgSafety (%)", fontsize=FT)
+    axes[1][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
+    axes[1][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
     axes[1][2].set_ylabel(f"Avg Delivery", fontsize=FT)
 
     axes[2][0].set_ylabel(f"Avg Msgs sent", fontsize=FT)
@@ -410,7 +427,7 @@ def plot_k7(n, ts=5, tl=1):
     
     # create 3 rows and 3 columns with gridspec for centered row 3
     fig = plt.figure(figsize=(W*3, H*3))
-    gs = gridspec.GridSpec(3, 6, figure=fig, hspace=0.5, wspace=1)
+    gs = gridspec.GridSpec(3, 6, figure=fig, hspace=0.6, wspace=1.3)
     
     # Create axes array
     axes = [[None for _ in range(3)] for _ in range(3)]
@@ -453,8 +470,10 @@ def plot_k7(n, ts=5, tl=1):
                         y.append(mean)
                         y_low.append(low)
                         y_high.append(high)
-                    ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                    ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                    label_tmp = f"{top_type}_{net_type}"
+                    color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                    ax.plot(x, y, label=label_tmp, color=color_tmp)
+                    ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                     cnt += 1
                     last_x = x
 
@@ -482,8 +501,10 @@ def plot_k7(n, ts=5, tl=1):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
                 last_x = x
 
@@ -502,12 +523,12 @@ def plot_k7(n, ts=5, tl=1):
             ax.set_ylim(0, 30)
 
     # set column y-labels (leftmost column) and shared labels per column
-    axes[0][0].set_ylabel(f"AvgLiveness (%)", fontsize=FT)
-    axes[0][1].set_ylabel(f"avgSafety (%)", fontsize=FT)
+    axes[0][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
+    axes[0][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
     axes[0][2].set_ylabel(f"Avg Delivery", fontsize=FT)
 
-    axes[1][0].set_ylabel(f"AvgLiveness (%)", fontsize=FT)
-    axes[1][1].set_ylabel(f"avgSafety (%)", fontsize=FT)
+    axes[1][0].set_ylabel(f"Avg Liveness (%)", fontsize=FT)
+    axes[1][1].set_ylabel(f"avg Correct \nDeliveries (%)", fontsize=FT)
     axes[1][2].set_ylabel(f"Avg Delivery", fontsize=FT)
 
     axes[2][0].set_ylabel(f"Avg Msgs sent", fontsize=FT)

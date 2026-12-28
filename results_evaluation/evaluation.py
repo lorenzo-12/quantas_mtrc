@@ -5,7 +5,7 @@ import pathlib
 X = {}  
 n = 100
 results_path = pathlib.Path(__file__).parent.parent / "Quantas" / f"results_{n}"
-
+eval_path = pathlib.Path(__file__).parent.parent / "results_evaluation"
 
 def get_info(file_name):
     alg = ""
@@ -48,7 +48,7 @@ def get_info(file_name):
     return alg, top_type, net_type, net_name, n, k, t, ts, tl
 
 
-def get_results(file):
+def get_results(file, t):
     
     with open(file, "r", encoding="utf-8") as f:
         if f.read() == "":
@@ -62,7 +62,12 @@ def get_results(file):
                 }
     
     with open(file, "r") as f:
-        data = json.load(f)     
+        data = json.load(f)
+    
+    zeros = data["tests"][0]["results"][0]["deliveredMessages"]["0"]
+    ones = data["tests"][0]["results"][0]["deliveredMessages"]["1"]
+    avgSafety = ((zeros) / (100-t)) * 100 if (100-t) != 0 else 0
+    data["tests"][0]["results"][0]["avgSafety"] = round(avgSafety, 2)
     return data["tests"][0]["results"][0]
 
 
@@ -85,10 +90,10 @@ for f in results_path.iterdir():
     file_name = f.stem 
     
     alg, top_type, net_type, net_name, n, k, t, ts, tl = get_info(file_name)
-    results = get_results(f)
+    results = get_results(f, t)
     
     update_dict(results, file_name)
 
-json.dump(X, open(f"results_summary_{n}.json", "w"), indent=4)
+json.dump(X, open(f"{eval_path}/results_summary_{n}.json", "w"), indent=4)
 
     

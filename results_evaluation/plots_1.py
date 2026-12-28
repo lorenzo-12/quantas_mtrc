@@ -36,6 +36,14 @@ FT = 18
 
 #colors = [RED1, GREEN1, BLUE1, RED3, GREEN3, BLUE3]
 colors = [RED2, ORANGE2, BLUE2, PURPLE2, GREEN2, BROWN2]
+colors_plot = {
+    "edge_remover_dolev": RED2,
+    "edge_remover_both": ORANGE2,
+    "erdos_renyi_dolev": BLUE2,
+    "erdos_renyi_both": PURPLE2,
+    "random_regular_dolev": GREEN2,
+    "random_regular_both": BROWN2,
+}
 
 W = 4
 H = 4
@@ -194,8 +202,10 @@ def plot_k3(alg, n):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
@@ -259,8 +269,10 @@ def plot_k5(alg, n):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
@@ -336,8 +348,10 @@ def plot_k5(alg, n):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
         ax.set_ylabel("Avg Messages Sent", fontsize=FT)
@@ -395,8 +409,10 @@ def plot_k7(alg, n):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
@@ -421,8 +437,10 @@ def plot_k7(alg, n):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
@@ -448,8 +466,10 @@ def plot_k7(alg, n):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
                 
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
@@ -475,8 +495,10 @@ def plot_k7(alg, n):
                     y.append(mean)
                     y_low.append(low)
                     y_high.append(high)
-                ax.plot(x, y, label=f"{top_type}_{net_type}", color=colors[cnt])
-                ax.fill_between(x, y_low, y_high, color=colors[cnt], alpha=0.18)
+                label_tmp = f"{top_type}_{net_type}"
+                color_tmp = colors_plot.get(label_tmp, colors[cnt])
+                ax.plot(x, y, label=label_tmp, color=color_tmp)
+                ax.fill_between(x, y_low, y_high, color=color_tmp, alpha=0.18)
                 cnt += 1
         ax.set_xlabel("Byzantine nodes (f)", fontsize=FT)
         ax.set_ylabel("avg Msgs sent", fontsize=FT)
